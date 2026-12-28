@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aplikasi Pengolahan Citra - Mia Agustina</title>
+<style>
+  * { box-sizing: border-box; }
+  :root { --pink:#e83e8c; --dark:#8a1c54; --soft:#ffe3f0; --line:#ffc2dc; }
+  body { margin:0; font-family:"Nunito","Quicksand","Trebuchet MS","Segoe UI",sans-serif; color:#4a2338;
+    background-color:#fff0f7; background-image:radial-gradient(#ffc9e1 2px, transparent 2px); background-size:26px 26px; }
+  header { margin:16px 16px 0; padding:24px 28px; border-radius:28px; color:#fff; position:relative; overflow:hidden;
+    background:linear-gradient(120deg,#d92f7e,#f15a9c 55%,#ff8fc0); box-shadow:0 8px 22px rgba(216,47,126,.35); }
+  header::before, header::after { content:""; position:absolute; border-radius:50%; background:rgba(255,255,255,.18); }
+  header::before { width:170px; height:170px; right:-40px; top:-60px; }
+  header::after { width:90px; height:90px; right:130px; bottom:-45px; }
+  header h1 { margin:0; font-size:28px; text-shadow:0 2px 6px rgba(138,28,84,.45); }
+  header p { margin:6px 0 0; font-size:14px; display:inline-block; background:rgba(138,28,84,.4); padding:5px 14px; border-radius:20px; }
+  #chips { display:flex; flex-wrap:wrap; gap:8px; padding:16px 16px 0; }
+  #chips button { margin:0; background:#fff; color:var(--dark); border:2px solid var(--line); box-shadow:none; }
+  #chips button.active { background:var(--dark); border-color:var(--dark); color:#fff; }
+  main { display:grid; grid-template-columns:320px 1fr; gap:16px; padding:16px; align-items:start; }
+  @media (max-width:800px) { main { grid-template-columns:1fr; } header h1 { font-size:22px; } }
+  .card { background:#fff; border:2px solid var(--line); border-radius:22px; padding:16px; margin-bottom:16px; min-width:0;
+    box-shadow:0 6px 0 #ffd6e8; }
+  .card h2 { margin:0 0 12px; font-size:15px; color:var(--dark); display:inline-block; background:var(--soft); padding:5px 14px; border-radius:20px; }
+  label { display:block; font-size:13px; font-weight:bold; margin:10px 0 4px; }
+  select, input[type=number], input[type=file], input[type=range] { width:100%; }
+  select, input[type=number] { padding:8px 10px; border:2px solid var(--line); border-radius:12px; background:#fff8fb; color:inherit; font-family:inherit; }
+  input[type=range] { accent-color:var(--pink); }
+  input[type=file] { font-size:12px; border:2px dashed var(--line); border-radius:12px; padding:8px; background:#fff8fb; }
+  input[type=file]::file-selector-button { border:0; border-radius:14px; padding:5px 10px; margin-right:8px; background:var(--soft); color:var(--dark); cursor:pointer; }
+  button { padding:9px 15px; border:2px solid transparent; border-radius:22px; background:#d92f7e; color:#fff; font-family:inherit; font-weight:bold;
+    cursor:pointer; margin:10px 4px 0 0; box-shadow:0 4px 0 var(--dark); transition:transform .12s; }
+  button:hover { transform:translateY(-2px); }
+  button.alt { background:var(--soft); color:var(--dark); box-shadow:0 4px 0 var(--line); }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline:3px solid var(--dark); outline-offset:2px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:1000px) { .pair { grid-template-columns:1fr; } }
+  canvas.img { display:block; max-width:100%; height:auto; border:6px solid var(--soft); border-radius:16px; background:#fff8fb; }
+  canvas.hist { width:100%; height:160px; border:2px solid var(--line); border-radius:14px; margin-top:8px; background:#fffafc; }
+  .info { font-size:12px; color:#8d5a75; margin:5px 0; }
+  #teori { font-size:14px; line-height:1.6; white-space:pre-line; background:#fff5fa; border-left:6px solid var(--pink); border-radius:12px; padding:12px 16px; }
+  footer { text-align:center; padding:8px 16px 24px; font-size:13px; color:var(--dark); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Aplikasi Pengolahan Citra Digital</h1>
+  <p>Mia Agustina &middot; NPM 2517053001 &middot; Ilmu Komputer PSDKU Way Kanana, Universitas Lampung</p>
+</header>
+
+<nav id="chips" aria-label="Kategori fitur"></nav>
+
+<main>
+  <aside>
+    <div class="card">
+      <h2>1. Pilih Citra</h2>
+      <label for="file1">Citra utama (A)</label>
+      <input type="file" id="file1" accept="image/*">
+      <label for="file2">Citra kedua (B) - aritmetika, logika, matching</label>
+      <input type="file" id="file2" accept="image/*">
+      <button class="alt" id="btnSample">Pakai citra contoh</button>
+    </div>
+    <div class="card">
+      <h2>2. Pilih Operasi</h2>
+      <label for="op">Operasi</label>
+      <select id="op"></select>
+      <div id="params"></div>
+      <button id="btnRun">Proses</button>
+      <button class="alt" id="btnUse">Jadikan hasil sebagai A</button>
+      <button class="alt" id="btnReset">Reset A</button>
+      <button class="alt" id="btnSave">Unduh hasil</button>
+    </div>
+  </aside>
+
+  <section>
+    <div class="pair">
+      <div class="card">
+        <h2>Citra Asli (A)</h2>
+        <canvas class="img" id="cA"></canvas>
+        <div class="info" id="infoA"></div>
+      </div>
+      <div class="card">
+        <h2>Hasil</h2>
+        <canvas class="img" id="cOut"></canvas>
+        <div class="info" id="infoOut"></div>
+      </div>
+    </div>
+    <div class="card" id="cardB">
+      <h2>Citra Kedua (B)</h2>
+      <canvas class="img" id="cB" style="max-height:220px"></canvas>
+    </div>
+    <div class="card">
+      <h2>Teori dan Rumus</h2>
+      <div id="teori"></div>
+    </div>
+    <div class="card">
+      <h2>Analisis Histogram</h2>
+      <label for="histType">Jenis histogram</label>
+      <select id="histType">
+        <option value="gray">Histogram Grayscale</option>
+        <option value="rgb">Histogram RGB</option>
+        <option value="normGray">Histogram Normalisasi (Grayscale)</option>
+        <option value="normRgb">Histogram Normalisasi (RGB)</option>
+      </select>
+      <div class="pair">
+        <div><div class="info">Citra A</div><canvas class="hist" id="hA" width="512" height="200"></canvas><div class="info" id="sA"></div></div>
+        <div><div class="info">Hasil</div><canvas class="hist" id="hOut" width="512" height="200"></canvas><div class="info" id="sOut"></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>Dibuat oleh Mia Agustina</footer>
+
+<script>
+// ================= FUNGSI DASAR =================
+const $ = id => document.getElementById(id);
+const MAX_SIZE = 600;                 // sisi terpanjang citra agar proses cepat
+let imgA = null, imgOriginal = null, imgB = null, imgOut = null;
+
+const clamp = v => v < 0 ? 0 : v > 255 ? 255 : Math.round(v);
+const luma = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b;
+
+// Terapkan fungsi ke setiap piksel. fn mengembalikan [R, G, B]
+function mapPixels(src, fn) {
+  const out = new ImageData(src.width, src.height);
+  const s = src.data, d = out.data;
+  for (let i = 0; i < s.length; i += 4) {
+    const [r, g, b] = fn(s[i], s[i + 1], s[i + 2], i);
+    d[i] = clamp(r); d[i + 1] = clamp(g); d[i + 2] = clamp(b); d[i + 3] = 255;
+  }
+  return out;
+}
+
+const toGray = src => mapPixels(src, (r, g, b) => { const y = luma(r, g, b); return [y, y, y]; });
+
+// Array intensitas 1 channel (0..255)
+function grayArray(src) {
+  const a = new Uint8Array(src.width * src.height);
+  for (let i = 0; i < a.length; i++) {
+    a[i] = clamp(luma(src.data[i * 4], src.data[i * 4 + 1], src.data[i * 4 + 2]));
+  }
+  return a;
+}
+
+// ================= KONVERSI WARNA =================
+const threshold = (src, T) => mapPixels(src, (r, g, b) => {
+  const v = clamp(luma(r, g, b)) >= T ? 255 : 0;
+  return [v, v, v];
+});
+
+function rgbToHsv(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  let h = 0;
+  if (d !== 0) {
+    if (max === r) h = 60 * (((g - b) / d) % 6);
+    else if (max === g) h = 60 * ((b - r) / d + 2);
+    else h = 60 * ((r - g) / d + 4);
+  }
+  if (h < 0) h += 360;
+  return [h, max === 0 ? 0 : d / max, max];   // H: 0-360, S: 0-1, V: 0-1
+}
+
+const rgbToYcbcr = (r, g, b) => [
+  luma(r, g, b),
+  128 - 0.168736 * r - 0.331264 * g + 0.5 * b,
+  128 + 0.5 * r - 0.418688 * g - 0.081312 * b
+];
+
+// ambil komposit atau satu channel dari hasil konversi 3 channel
+const pickChannel = (arr, ch) => ch === 'all' ? arr : [arr[+ch], arr[+ch], arr[+ch]];
+
+// ================= THRESHOLD =================
+function otsu(src) {
+  const hist = new Array(256).fill(0), g = grayArray(src);
+  g.forEach(v => hist[v]++);
+  let sumAll = 0;
+  for (let i = 0; i < 256; i++) sumAll += i * hist[i];
+  let wB = 0, sumB = 0, best = -1, T = 128;
+  for (let t = 0; t < 256; t++) {
+    wB += hist[t]; sumB += t * hist[t];
+    const wF = g.length - wB;
+    if (wB === 0 || wF === 0) continue;
+    const diff = sumB / wB - (sumAll - sumB) / wF;
+    const between = wB * wF * diff * diff;     // varians antar kelas
+    if (between > best) { best = between; T = t + 1; }
+  }
+  return T;
+}
+
+// Adaptive mean thresholding, memakai integral image agar cepat
+function adaptive(src, block, C) {
+  const w = src.width, h = src.height, g = grayArray(src);
+  const W = w + 1, sum = new Float64Array(W * (h + 1));
+  for (let y = 0; y < h; y++) {
+    let row = 0;
+    for (let x = 0; x < w; x++) {
+      row += g[y * w + x];
+      sum[(y + 1) * W + x + 1] = sum[y * W + x + 1] + row;
+    }
+  }
+  const r = Math.floor(block / 2);
+  return mapPixels(src, (R, G, B, i) => {
+    const p = i / 4, x = p % w, y = Math.floor(p / w);
+    const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
+    const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+    const total = sum[y1 * W + x1] - sum[y0 * W + x1] - sum[y1 * W + x0] + sum[y0 * W + x0];
+    const mean = total / ((x1 - x0) * (y1 - y0));
+    const v = g[p] > mean - C ? 255 : 0;
+    return [v, v, v];
+  });
+}
+
+// ================= ARITMETIKA & LOGIKA =================
+// Ubah ukuran citra B supaya sama dengan A
+function resizeTo(src, w, h) {
+  const a = document.createElement('canvas'); a.width = src.width; a.height = src.height;
+  a.getContext('2d').putImageData(src, 0, 0);
+  const b = document.createElement('canvas'); b.width = w; b.height = h;
+  b.getContext('2d').drawImage(a, 0, 0, w, h);
+  return b.getContext('2d').getImageData(0, 0, w, h);
+}
+
+function needB() {
+  if (!imgB) throw new Error('Unggah citra kedua (B) terlebih dahulu.');
+  return resizeTo(imgB, imgA.width, imgA.height);
+}
+
+function combine(fn) {
+  const B = needB().data;
+  return mapPixels(imgA, (r, g, b, i) => [fn(r, B[i]), fn(g, B[i + 1]), fn(b, B[i + 2])]);
+}
+
+function logic(fn, binary) {
+  const a = binary ? threshold(imgA, 128) : imgA;
+  const B = binary ? threshold(needB(), 128).data : needB().data;
+  return mapPixels(a, (r, g, b, i) => [fn(r, B[i]), fn(g, B[i + 1]), fn(b, B[i + 2])]);
+}
+
+// ================= HISTOGRAM =================
+function histogram(src) {
+  const H = { r: Array(256).fill(0), g: Array(256).fill(0), b: Array(256).fill(0), gray: Array(256).fill(0) };
+  const d = src.data;
+  let n = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    H.r[d[i]]++; H.g[d[i + 1]]++; H.b[d[i + 2]]++;
+    H.gray[clamp(luma(d[i], d[i + 1], d[i + 2]))]++;
+    n++;
+  }
+  H.n = n;
+  return H;
+}
+
+function drawHist(canvas, src, type, statEl) {
+  const ctx = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  if (!src) { statEl.textContent = ''; return; }
+  const h = histogram(src);
+  const norm = type.startsWith('norm');
+  const isRgb = type === 'rgb' || type === 'normRgb';
+  const keys = isRgb ? ['r', 'g', 'b'] : ['gray'];
+  const colors = { r: 'rgba(220,40,40,.55)', g: 'rgba(40,160,60,.55)', b: 'rgba(40,80,220,.55)', gray: '#c2357a' };
+  const data = keys.map(k => norm ? h[k].map(v => v / h.n) : h[k]);
+  const max = Math.max(...data.flat()) || 1;
+  data.forEach((arr, k) => {
+    ctx.fillStyle = colors[keys[k]];
+    arr.forEach((v, i) => {
+      const bar = v / max * (H - 24);
+      ctx.fillRect(i * W / 256, H - 16 - bar, W / 256, bar);
+    });
+  });
+  ctx.fillStyle = '#222'; ctx.font = '12px Arial';
+  ctx.fillText('0', 0, H - 3); ctx.fillText('128', W / 2 - 10, H - 3); ctx.fillText('255', W - 22, H - 3);
+  ctx.fillText('puncak: ' + (norm ? max.toFixed(4) : max + ' piksel'), 6, 12);
+
+  let mean = 0, min = -1, mx = 0;
+  h.gray.forEach((v, i) => { if (v) { if (min < 0) min = i; mx = i; } mean += i * v / h.n; });
+  let variance = 0;
+  h.gray.forEach((v, i) => variance += (i - mean) ** 2 * v / h.n);
+  statEl.textContent = `Grayscale: min ${min}, maks ${mx}, rata-rata ${mean.toFixed(1)}, std. deviasi ${Math.sqrt(variance).toFixed(1)}`;
+}
+
+function stretching(src, mode) {
+  if (mode === 'gray') src = toGray(src);
+  const min = [255, 255, 255], max = [0, 0, 0];
+  for (let i = 0; i < src.data.length; i += 4) {
+    for (let c = 0; c < 3; c++) {
+      const v = src.data[i + c];
+      if (v < min[c]) min[c] = v;
+      if (v > max[c]) max[c] = v;
+    }
+  }
+  const s = (v, c) => max[c] === min[c] ? v : (v - min[c]) * 255 / (max[c] - min[c]);
+  return mapPixels(src, (r, g, b) => [s(r, 0), s(g, 1), s(b, 2)]);
+}
+
+function cdf(hist, n) {
+  let acc = 0;
+  return hist.map(v => (acc += v) / n);
+}
+
+// Peta intensitas: untuk tiap r cari z pertama dengan CDF referensi >= CDF sumber
+function matchMap(hs, ns, hr, nr) {
+  const cs = cdf(hs, ns), cr = cdf(hr, nr);
+  let z = 0;
+  return cs.map(p => {
+    while (z < 255 && cr[z] < p - 1e-9) z++;
+    return z;
+  });
+}
+
+function matching(mode) {
+  if (!imgB) throw new Error('Unggah citra referensi (B) terlebih dahulu.');
+  const a = mode === 'gray' ? toGray(imgA) : imgA;
+  const b = mode === 'gray' ? toGray(imgB) : imgB;
+  const ha = histogram(a), hb = histogram(b);
+  const maps = ['r', 'g', 'b'].map(k => matchMap(ha[k], ha.n, hb[k], hb.n));
+  return mapPixels(a, (r, g, bl) => [maps[0][r], maps[1][g], maps[2][bl]]);
+}
+
+// ================= TRANSFORMASI GEOMETRI =================
+// Inverse mapping: untuk tiap piksel tujuan, cari asalnya di citra sumber
+function warp(src, outW, outH, inverse, bilinear) {
+  const out = new ImageData(outW, outH);
+  const w = src.width, h = src.height, s = src.data, d = out.data;
+  for (let y = 0; y < outH; y++) {
+    for (let x = 0; x < outW; x++) {
+      const [sx, sy] = inverse(x, y);
+      const o = (y * outW + x) * 4;
+      d[o + 3] = 255;                                   // latar hitam
+      if (sx < -0.5 || sy < -0.5 || sx >= w - 0.5 || sy >= h - 0.5) continue;
+      if (!bilinear) {                                  // nearest neighbor
+        const i = (Math.round(sy) * w + Math.round(sx)) * 4;
+        for (let c = 0; c < 3; c++) d[o + c] = s[i + c];
+      } else {
+        const x0 = Math.max(0, Math.floor(sx)), y0 = Math.max(0, Math.floor(sy));
+        const x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(h - 1, y0 + 1);
+        const dx = Math.max(0, sx - x0), dy = Math.max(0, sy - y0);
+        for (let c = 0; c < 3; c++) {
+          const top = s[(y0 * w + x0) * 4 + c] * (1 - dx) + s[(y0 * w + x1) * 4 + c] * dx;
+          const bot = s[(y1 * w + x0) * 4 + c] * (1 - dx) + s[(y1 * w + x1) * 4 + c] * dx;
+          d[o + c] = clamp(top * (1 - dy) + bot * dy);
+        }
+      }
+    }
+  }
+  return out;
+}
+
+const translate = (src, tx, ty) => warp(src, src.width, src.height, (x, y) => [x - tx, y - ty]);
+
+function rotate(src, deg, expand) {
+  const t = deg * Math.PI / 180, cos = Math.cos(t), sin = Math.sin(t);
+  const w = src.width, h = src.height;
+  const W = expand ? Math.ceil(Math.abs(w * cos) + Math.abs(h * sin) - 1e-6) : w;
+  const H = expand ? Math.ceil(Math.abs(w * sin) + Math.abs(h * cos) - 1e-6) : h;
+  const cx = (w - 1) / 2, cy = (h - 1) / 2, CX = (W - 1) / 2, CY = (H - 1) / 2;
+  // sudut positif = searah jarum jam (sumbu y layar ke bawah)
+  return warp(src, W, H, (x, y) => [
+    cos * (x - CX) + sin * (y - CY) + cx,
+    -sin * (x - CX) + cos * (y - CY) + cy
+  ], true);
+}
+
+function scale(src, sx, sy, method) {
+  if (!(sx > 0 && sy > 0)) throw new Error('Skala harus lebih besar dari 0.');
+  const W = Math.max(1, Math.round(src.width * sx)), H = Math.max(1, Math.round(src.height * sy));
+  if (W * H > 6e6) throw new Error('Hasil terlalu besar, kecilkan skala.');
+  const fx = src.width / W, fy = src.height / H;
+  const lim = (v, n) => Math.min(n - 1, Math.max(0, v));
+  return warp(src, W, H, (x, y) => [
+    lim((x + 0.5) * fx - 0.5, src.width),
+    lim((y + 0.5) * fy - 0.5, src.height)
+  ], method === 'bilinear');
+}
+
+const flip = (src, mode) => warp(src, src.width, src.height, (x, y) => [
+  mode !== 'v' ? src.width - 1 - x : x,
+  mode !== 'h' ? src.height - 1 - y : y
+]);
+
+// ================= PENAPISAN SPASIAL =================
+// Konvolusi; piksel tepi diperluas (replicate). offset dipakai untuk menampilkan nilai negatif
+function convolve(src, kernel, offset = 0) {
+  const w = src.width, h = src.height, s = src.data;
+  const n = kernel.length, r = Math.floor(n / 2);
+  return mapPixels(src, (R, G, B, i) => {
+    const p = i / 4, x = p % w, y = Math.floor(p / w);
+    let sr = offset, sg = offset, sb = offset;
+    for (let ky = 0; ky < n; ky++) {
+      const yy = Math.min(h - 1, Math.max(0, y + ky - r));
+      for (let kx = 0; kx < n; kx++) {
+        const xx = Math.min(w - 1, Math.max(0, x + kx - r));
+        const j = (yy * w + xx) * 4, k = kernel[ky][kx];
+        sr += s[j] * k; sg += s[j + 1] * k; sb += s[j + 2] * k;
+      }
+    }
+    return [sr, sg, sb];
+  });
+}
+
+function gaussianKernel(size, sigma) {
+  if (!(sigma > 0)) throw new Error('Sigma harus lebih besar dari 0.');
+  const r = Math.floor(size / 2), k = [];
+  let total = 0;
+  for (let y = -r; y <= r; y++) {
+    const row = [];
+    for (let x = -r; x <= r; x++) {
+      const v = Math.exp(-(x * x + y * y) / (2 * sigma * sigma));
+      row.push(v); total += v;
+    }
+    k.push(row);
+  }
+  return k.map(row => row.map(v => v / total));   // jumlah bobot = 1
+}
+
+function highPassKernel(neighbors, k, onlyHigh) {
+  const d = neighbors === '8' ? -k : 0;
+  const center = (neighbors === '8' ? 8 : 4) * k + (onlyHigh ? 0 : 1);
+  return [[d, -k, d], [-k, center, -k], [d, -k, d]];
+}
+
+// ================= DAFTAR OPERASI =================
+const range = (id, label, min, max, val, step = 1) => ({ id, label, type: 'range', min, max, val, step });
+const num = (id, label, val, step = 1) => ({ id, label, type: 'number', val, step });
+const sel = (id, label, options) => ({ id, label, type: 'select', options });
+const channelSel = names => sel('ch', 'Tampilan', [['all', 'Komposit (3 channel)'], ['0', names[0]], ['1', names[1]], ['2', names[2]]]);
+const modeSel = sel('mode', 'Mode', [['gray', 'Grayscale'], ['rgb', 'RGB per channel']]);
+const binSel = sel('bin', 'Input', [['0', 'Citra warna (bitwise 8-bit)'], ['1', 'Citra biner (T = 128)']]);
+
+const OPS = {
+  'Konversi Warna': {
+    gray: { name: 'RGB ke Grayscale', params: [], run: () => toGray(imgA),
+      theory: 'Gray = 0.299R + 0.587G + 0.114B\nBobot mengikuti kepekaan mata manusia: paling peka terhadap hijau, paling kurang terhadap biru.' },
+    binary: { name: 'RGB ke Biner (Thresholding)', params: [range('T', 'Ambang T', 0, 255, 128)], run: p => threshold(imgA, p.T),
+      theory: 'g(x,y) = 255 jika Gray(x,y) >= T, selain itu 0.\nHasil hanya dua nilai, berguna untuk memisahkan objek dan latar.' },
+    hsv: { name: 'RGB ke HSV', params: [channelSel(['Hue', 'Saturation', 'Value'])],
+      run: p => mapPixels(imgA, (r, g, b) => {
+        const [h, s, v] = rgbToHsv(r, g, b);
+        return pickChannel([h / 360 * 255, s * 255, v * 255], p.ch);
+      }),
+      theory: 'V = max(R,G,B)\nS = (max - min) / max\nH = 60 x ((G-B)/d mod 6), 60 x ((B-R)/d + 2), atau 60 x ((R-G)/d + 4), sesuai channel terbesar; d = max - min.\nHSV memisahkan jenis warna (H), kemurnian (S) dan kecerahan (V).\nMode komposit menampilkan H, S, V sebagai R, G, B (warna semu).' },
+    ycbcr: { name: 'RGB ke YCbCr', params: [channelSel(['Y (luminansi)', 'Cb (selisih biru)', 'Cr (selisih merah)'])],
+      run: p => mapPixels(imgA, (r, g, b) => pickChannel(rgbToYcbcr(r, g, b), p.ch)),
+      theory: 'Y  = 0.299R + 0.587G + 0.114B\nCb = 128 - 0.168736R - 0.331264G + 0.5B\nCr = 128 + 0.5R - 0.418688G - 0.081312B\n(BT.601 full range, dipakai pada JPEG)\nMode komposit menampilkan Y, Cb, Cr sebagai R, G, B (warna semu).' }
+  },
+  'Operasi Aritmetika': {
+    add: { name: 'Penjumlahan', params: [], run: () => combine((a, b) => a + b),
+      theory: 'C = min(A + B, 255)\nCitra cenderung lebih terang; dipakai untuk menggabungkan citra.' },
+    sub: { name: 'Pengurangan', params: [], run: () => combine((a, b) => a - b),
+      theory: 'C = max(A - B, 0)\nDipakai untuk mendeteksi perbedaan atau gerakan antar dua citra.' },
+    mul: { name: 'Perkalian', params: [], run: () => combine((a, b) => a * b / 255),
+      theory: 'C = (A x B) / 255\nDibagi 255 agar tetap dalam rentang. Area hitam pada B menjadi masker.' },
+    div: { name: 'Pembagian', params: [], run: () => combine((a, b) => a * 255 / Math.max(b, 1)),
+      theory: 'C = min(255 x A / max(B,1), 255)\nDikalikan 255 agar hasil terlihat; max(B,1) mencegah pembagian dengan nol. Dipakai untuk koreksi pencahayaan tidak rata.' }
+  },
+  'Operasi Logika': {
+    and: { name: 'AND', params: [binSel], run: p => logic((a, b) => a & b, p.bin === '1'),
+      theory: 'C = A AND B (per bit)\nPada citra biner: putih hanya jika keduanya putih.' },
+    or: { name: 'OR', params: [binSel], run: p => logic((a, b) => a | b, p.bin === '1'),
+      theory: 'C = A OR B (per bit)\nPada citra biner: putih jika salah satu putih.' },
+    not: { name: 'NOT', params: [sel('bin', 'Input', [['0', 'Citra warna'], ['1', 'Citra biner (T = 128)']])],
+      run: p => mapPixels(p.bin === '1' ? threshold(imgA, 128) : imgA, (r, g, b) => [255 - r, 255 - g, 255 - b]),
+      theory: 'C = NOT A = 255 - A\nHanya memerlukan satu citra; membalik semua bit.' },
+    xor: { name: 'XOR', params: [binSel], run: p => logic((a, b) => a ^ b, p.bin === '1'),
+      theory: 'C = A XOR B (per bit)\nPada citra biner: putih jika keduanya berbeda.' }
+  },
+  'Operasi Intensitas': {
+    bright: { name: 'Brightness', params: [range('b', 'Nilai kecerahan', -255, 255, 50)],
+      run: p => mapPixels(imgA, (r, g, b) => [r + p.b, g + p.b, b + p.b]),
+      theory: 'g = f + b\nHistogram bergeser ke kanan (b positif) atau ke kiri (b negatif).' },
+    contrast: { name: 'Contrast', params: [range('a', 'Faktor kontras', 0, 3, 1.5, 0.1)],
+      run: p => { const f = v => p.a * (v - 128) + 128; return mapPixels(imgA, (r, g, b) => [f(r), f(g), f(b)]); },
+      theory: 'g = a x (f - 128) + 128\na > 1 histogram melebar (kontras naik), a < 1 menyempit (kontras turun).' },
+    neg: { name: 'Image Negative', params: [], run: () => mapPixels(imgA, (r, g, b) => [255 - r, 255 - g, 255 - b]),
+      theory: 'g = 255 - f\nHistogram tercermin; detail terang di area gelap lebih mudah dilihat.' }
+  },
+  'Operasi Ambang': {
+    global: { name: 'Global Thresholding', params: [sel('m', 'Metode', [['manual', 'Manual'], ['otsu', 'Otomatis (Otsu)']]), range('T', 'Ambang manual T', 0, 255, 128)],
+      run: p => { const T = p.m === 'otsu' ? otsu(imgA) : p.T; setNote('Ambang dipakai: T = ' + T); return threshold(imgA, T); },
+      theory: 'Satu nilai T untuk seluruh citra: putih jika f >= T.\nOtsu memilih T yang memaksimalkan varians antar kelas (objek dan latar).' },
+    adaptive: { name: 'Adaptive Thresholding', params: [range('n', 'Ukuran blok (ganjil)', 3, 51, 15, 2), range('C', 'Konstanta C', -30, 30, 7)],
+      run: p => adaptive(imgA, p.n, p.C),
+      theory: 'T(x,y) = rata-rata blok n x n di sekitar piksel - C\nPutih jika f > T(x,y). Lebih baik dari global untuk pencahayaan tidak rata.' }
+  },
+  'Pengolahan Histogram': {
+    stretch: { name: 'Histogram Stretching', params: [modeSel], run: p => stretching(imgA, p.mode),
+      theory: 's = (r - rmin) / (rmax - rmin) x 255\nRentang intensitas direntangkan menjadi 0-255 sehingga kontras naik.\nJika citra sudah memiliki piksel 0 dan 255, hasilnya tidak berubah.\nMode RGB per channel dapat menggeser keseimbangan warna.' },
+    match: { name: 'Histogram Matching (Specification)', params: [modeSel], run: p => matching(p.mode),
+      theory: 'Bentuk histogram A disamakan dengan citra referensi B:\n1. Hitung CDF A dan CDF B.\n2. Untuk tiap intensitas r, cari z terkecil dengan CDF_B(z) >= CDF_A(r).\n3. Ganti r dengan z.' }
+  },
+  'Transformasi Geometri': {
+    trans: { name: 'Translasi', params: [num('tx', 'Geser X (piksel)', 80), num('ty', 'Geser Y (piksel)', 40)],
+      run: p => translate(imgA, Math.round(p.tx), Math.round(p.ty)),
+      theory: "x' = x + tx\ny' = y + ty\nPosisi piksel digeser, nilainya tetap. Area kosong diisi hitam." },
+    rot: { name: 'Rotasi', params: [range('d', 'Sudut (derajat, + searah jarum jam)', -180, 180, 45), sel('e', 'Ukuran kanvas', [['1', 'Diperluas (tidak terpotong)'], ['0', 'Tetap']])],
+      run: p => rotate(imgA, p.d, p.e === '1'),
+      theory: "x' = x cos(t) - y sin(t)\ny' = x sin(t) + y cos(t)\n(terhadap titik pusat citra)\nDihitung dengan inverse mapping + interpolasi bilinear agar tidak ada lubang." },
+    scale: { name: 'Scaling', params: [num('sx', 'Skala X', 0.5, 0.1), num('sy', 'Skala Y', 0.5, 0.1), sel('m', 'Interpolasi', [['nearest', 'Nearest Neighbor'], ['bilinear', 'Bilinear']])],
+      run: p => scale(imgA, p.sx, p.sy, p.m),
+      theory: "x' = sx . x\ny' = sy . y\nNearest mengambil piksel terdekat (cepat, bergerigi). Bilinear merata-rata 4 tetangga (lebih halus)." },
+    flip: { name: 'Flipping', params: [sel('m', 'Arah', [['h', 'Horizontal'], ['v', 'Vertikal'], ['hv', 'Keduanya']])],
+      run: p => flip(imgA, p.m),
+      theory: "Horizontal: x' = W - 1 - x\nVertikal: y' = H - 1 - y" }
+  },
+  'Penapisan Spasial (NPM digit 1)': {
+    gauss: { name: 'Low-Pass: Gaussian Filter', params: [sel('n', 'Ukuran kernel', [['3', '3 x 3'], ['5', '5 x 5'], ['7', '7 x 7'], ['9', '9 x 9']]), range('s', 'Sigma', 0.5, 5, 1.4, 0.1)],
+      run: p => {
+        const k = gaussianKernel(+p.n, p.s);
+        setNote('Kernel:\n' + k.map(r => r.map(v => v.toFixed(4)).join('  ')).join('\n'));
+        return convolve(imgA, k);
+      },
+      theory: 'G(x,y) = exp(-(x^2 + y^2) / (2 sigma^2)), lalu dinormalisasi agar jumlah bobot = 1.\nPiksel tengah berbobot paling besar, sehingga noise berkurang dengan tepi lebih terjaga dibanding mean filter berukuran sama.\nSigma makin besar, citra makin kabur.' },
+    sharp: { name: 'High-Pass Sharpening', params: [sel('nb', 'Tetangga', [['4', '4 tetangga'], ['8', '8 tetangga']]), range('k', 'Kekuatan k', 0.1, 3, 1, 0.1), sel('o', 'Keluaran', [['0', 'Citra tajam'], ['1', 'Komponen high-pass saja (+128)']])],
+      run: p => {
+        const only = p.o === '1', ker = highPassKernel(p.nb, p.k, only);
+        setNote('Kernel:\n' + ker.map(r => r.map(v => +v.toFixed(2)).join('   ')).join('\n'));
+        return convolve(imgA, ker, only ? 128 : 0);
+      },
+      theory: 'g = f + k x (komponen frekuensi tinggi Laplacian)\nKernel 4 tetangga, k = 1: [0 -1 0; -1 5 -1; 0 -1 0]\nTepi dan detail dipertegas, tetapi noise juga ikut diperkuat.' }
+  }
+};
+
+// ================= ANTARMUKA =================
+let note = '';
+const setNote = t => note = t;
+const flat = {};
+for (const [group, ops] of Object.entries(OPS)) {
+  const og = document.createElement('optgroup'); og.label = group;
+  for (const [key, op] of Object.entries(ops)) {
+    flat[key] = op;
+    og.appendChild(new Option(op.name, key));
+  }
+  $('op').appendChild(og);
+}
+
+// Tombol pintas tiap kategori
+Object.entries(OPS).forEach(([group, ops]) => {
+  const b = document.createElement('button');
+  b.textContent = group.replace(' (NPM digit 1)', '');
+  b.dataset.keys = Object.keys(ops).join(',');
+  b.onclick = () => { $('op').value = Object.keys(ops)[0]; renderParams(); run(); };
+  $('chips').appendChild(b);
+});
+
+function renderParams() {
+  [...$('chips').children].forEach(b => b.classList.toggle('active', b.dataset.keys.split(',').includes($('op').value)));
+  const op = flat[$('op').value];
+  $('params').innerHTML = '';
+  op.params.forEach(p => {
+    const label = document.createElement('label');
+    label.textContent = p.label; label.htmlFor = 'p_' + p.id;
+    let el;
+    if (p.type === 'select') {
+      el = document.createElement('select');
+      p.options.forEach(([v, t]) => el.add(new Option(t, v)));
+    } else {
+      el = document.createElement('input');
+      el.type = p.type; el.step = p.step;
+      if (p.type === 'range') { el.min = p.min; el.max = p.max; }
+      el.value = p.val;
+      if (p.type === 'range') {
+        label.textContent = `${p.label}: ${p.val}`;
+        el.oninput = () => label.textContent = `${p.label}: ${el.value}`;
+      }
+    }
+    el.id = 'p_' + p.id;
+    el.onchange = run;
+    $('params').append(label, el);
+  });
+  $('teori').textContent = op.theory;
+}
+
+function show(canvas, img) {
+  canvas.width = img ? img.width : 0; canvas.height = img ? img.height : 0;
+  if (img) canvas.getContext('2d').putImageData(img, 0, 0);
+}
+
+function refreshHist() {
+  drawHist($('hA'), imgA, $('histType').value, $('sA'));
+  drawHist($('hOut'), imgOut, $('histType').value, $('sOut'));
+}
+
+function run() {
+  if (!imgA) return;
+  const op = flat[$('op').value], p = {};
+  op.params.forEach(q => {
+    const v = $('p_' + q.id).value;
+    p[q.id] = q.type === 'select' ? v : Number(v);
+  });
+  note = '';
+  try {
+    imgOut = op.run(p);
+    show($('cOut'), imgOut);
+    $('infoOut').textContent = `${imgOut.width} x ${imgOut.height} piksel`;
+    $('teori').textContent = op.theory + (note ? '\n\n' + note : '');
+  } catch (e) {
+    imgOut = null; show($('cOut'), null);
+    $('infoOut').textContent = e.message;
+  }
+  refreshHist();
+}
+
+function setA(img, original) {
+  imgA = img;
+  if (original) imgOriginal = img;
+  show($('cA'), imgA);
+  $('infoA').textContent = `${img.width} x ${img.height} piksel`;
+  run();
+}
+
+function loadFile(file, callback) {
+  if (!file) return;
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    const f = Math.min(1, MAX_SIZE / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.width * f)); c.height = Math.max(1, Math.round(img.height * f));
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);   // PNG transparan jadi putih
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    callback(ctx.getImageData(0, 0, c.width, c.height));
+  };
+  img.onerror = () => alert('File tidak bisa dibaca sebagai gambar.');
+  img.src = url;
+}
+
+function makeSample(second) {
+  const c = document.createElement('canvas'); c.width = 400; c.height = 300;
+  const x = c.getContext('2d');
+  if (!second) {
+    const g = x.createLinearGradient(0, 0, 400, 300);
+    g.addColorStop(0, '#24406e'); g.addColorStop(1, '#d9b48a');
+    x.fillStyle = g; x.fillRect(0, 0, 400, 300);
+    x.fillStyle = '#d33'; x.beginPath(); x.arc(110, 110, 60, 0, 7); x.fill();
+    x.fillStyle = '#2a8f4a'; x.fillRect(220, 80, 120, 120);
+    x.fillStyle = '#f5d742'; x.beginPath(); x.moveTo(190, 180); x.lineTo(130, 270); x.lineTo(250, 270); x.fill();
+    x.fillStyle = '#fff'; x.font = 'bold 28px Arial'; x.fillText('CITRA A', 270, 275);
+  } else {
+    x.fillStyle = '#222'; x.fillRect(0, 0, 400, 300);
+    x.fillStyle = '#eee'; x.beginPath(); x.arc(200, 150, 110, 0, 7); x.fill();
+  }
+  return x.getImageData(0, 0, 400, 300);
+}
+
+function setB(img) { imgB = img; show($('cB'), img); $('cardB').style.display = ''; run(); }
+
+$('file1').onchange = e => loadFile(e.target.files[0], img => setA(img, true));
+$('file2').onchange = e => loadFile(e.target.files[0], setB);
+$('btnSample').onclick = () => { setB(makeSample(true)); setA(makeSample(false), true); };
+$('op').onchange = () => { renderParams(); run(); };
+$('btnRun').onclick = () => imgA ? run() : alert('Pilih citra terlebih dahulu.');
+$('btnUse').onclick = () => { if (imgOut) setA(imgOut, false); };
+$('btnReset').onclick = () => { if (imgOriginal) setA(imgOriginal, false); };
+$('histType').onchange = refreshHist;
+$('btnSave').onclick = () => {
+  if (!imgOut) return alert('Belum ada hasil.');
+  const a = document.createElement('a');
+  a.download = `hasil_${$('op').value}.png`;
+  a.href = $('cOut').toDataURL('image/png');
+  a.click();
+};
+
+$('cardB').style.display = 'none';
+renderParams();
+</script>
+</body>
+</html>
